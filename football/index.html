@@ -720,7 +720,7 @@
   function buildSprites() {
     sprites = {
       u: makePlayerSprite('#2f6df5', '#f2f5fb', '#1b3fa8', '#f0c9a0', '#241d18', false),
-      ugk: makePlayerSprite('#f5c518', '#1b1f26', '#8a6a00', '#e8bd92', '#241d18', false),
+      ugk: makePlayerSprite('#7b4ce0', '#15181f', '#3d2680', '#e8bd92', '#241d18', false),
       o: makePlayerSprite('#e23b2e', '#141821', '#8c1c12', '#d9a97e', '#161616', false),
       ogk: makePlayerSprite('#7fdc4a', '#12351a', '#2f6b16', '#e8bd92', '#161616', false),
       ref: makePlayerSprite('#f2d024', '#15181f', '#15181f', '#d9a37a', '#141414', true)
@@ -1127,6 +1127,7 @@
         phase: phase, score: score.slice(), timeLeft: timeLeft, half: half,
         ball: { x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy },
         controlled: controlled ? { num: controlled.num, x: controlled.x, y: controlled.y } : null,
+        ref: { x: ref.x, y: ref.y },
         players: players.map(function (p) { return { team: p.team, num: p.num, x: p.x, y: p.y }; })
       };
     },
