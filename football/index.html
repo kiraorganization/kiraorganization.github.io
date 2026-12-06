@@ -723,7 +723,7 @@
       ugk: makePlayerSprite('#f5c518', '#1b1f26', '#8a6a00', '#e8bd92', '#241d18', false),
       o: makePlayerSprite('#e23b2e', '#141821', '#8c1c12', '#d9a97e', '#161616', false),
       ogk: makePlayerSprite('#7fdc4a', '#12351a', '#2f6b16', '#e8bd92', '#161616', false),
-      ref: makePlayerSprite('#1b1f28', '#1b1f28', '#f5d21f', '#d9a37a', '#141414', true)
+      ref: makePlayerSprite('#f2d024', '#15181f', '#15181f', '#d9a37a', '#141414', true)
     };
     ballSprite = makeBallSprite();
   }
@@ -736,13 +736,13 @@
     var cols = ['#dfe2ea', '#c9c0ad', '#e3ba52', '#c14a3e', '#4a76c4',
                 '#8e8e9c', '#f0f0f0', '#3f6b47', '#b25a33', '#6c7da3', '#d2d2dc'];
     // قاعدة الكراسي
-    g.fillStyle = '#121a25';
+    g.fillStyle = '#0e141d';
     if (axis === 'h') g.fillRect(x, y, w, h); else g.fillRect(x, y, w, h);
 
     for (var r = 0; r < rows; r++) {
       var bandStart = (axis === 'h' ? y : x) + r * step;
       // الكراسي
-      g.fillStyle = r % 2 ? '#182231' : '#1d2839';
+      g.fillStyle = r % 2 ? '#151d29' : '#1a2433';
       if (axis === 'h') g.fillRect(x, bandStart, w, step);
       else g.fillRect(bandStart, y, step, h);
       // ظل الدرجة
@@ -752,15 +752,15 @@
 
       // الجمهور: ناس على الصف
       var len = axis === 'h' ? w : h;
-      var n = Math.floor(len / 0.86);
-      var personH = step * 0.62;
+      var n = Math.floor(len / 0.95);
+      var personH = step * 0.55;
       for (var i = 0; i < n; i++) {
-        if (Math.random() < 0.22) continue;
-        var t = (i + 0.5) * 0.86 + (Math.random() - 0.5) * 0.2;
+        if (Math.random() < 0.28) continue;
+        var t = (i + 0.5) * 0.95 + (Math.random() - 0.5) * 0.22;
         var off = step * 0.30 + Math.random() * (step * 0.18);
         var px = axis === 'h' ? x + t : bandStart + off;
         var py = axis === 'h' ? bandStart + off : y + t;
-        var cw = 0.52 + Math.random() * 0.14;
+        var cw = 0.64 + Math.random() * 0.18;
         g.globalAlpha = 0.8 + Math.random() * 0.2;
         g.fillStyle = cols[(Math.random() * cols.length) | 0];
         if (axis === 'h') g.fillRect(px - cw / 2, py, cw, personH);
@@ -976,12 +976,12 @@
 
   function drawReferee() {
     if (!sprites) return;
-    drawSprite(sprites.ref, ref.x, ref.y, ref.ang, PR * 2 * 1.95);
+    drawSprite(sprites.ref, ref.x, ref.y, ref.ang, PR * 2 * 2.3);
   }
 
   function drawPlayers() {
     if (!sprites) return;
-    var size = PR * 2 * 1.95;
+    var size = PR * 2 * 2.3;
     for (var i = 0; i < players.length; i++) {
       var p = players[i];
       // دايرة اللاعب اللي بتتحكم فيه
