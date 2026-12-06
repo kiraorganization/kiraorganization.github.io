@@ -944,6 +944,7 @@
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(sc, sc);
+    ctx.translate(MARGIN, MARGIN);
     if (bg.width > 2) ctx.drawImage(bg, -MARGIN, -MARGIN, VW, VH);
     drawReferee();
     drawPlayers();
