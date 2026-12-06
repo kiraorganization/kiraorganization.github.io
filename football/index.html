@@ -102,7 +102,7 @@
   var GOAL_HALF = 11;                             // نصف عرض المرمى
   var PR = 2.5, BR = 1.35;                        // نصف قطر اللاعب والكرة
   var MATCH_LEN = 120, HALF = 60;
-  var USER_SPEED = 25.5, OPP_SPEED = 23.0, GK_SPEED = 23;
+  var USER_SPEED = 25.5, OPP_SPEED = 22.2, GK_SPEED = 23;
 
   var cvs = document.getElementById('pitch');
   var ctx = cvs.getContext('2d');
@@ -314,8 +314,14 @@
     var ownGoalY = p.team === 0 ? FY1 : FY0;
     var lineY = ownGoalY + (p.team === 0 ? -3.5 : 3.5);
     var tx = 50 + (ball.x - 50) * 0.78;
-    tx = clamp(tx, 50 - GOAL_HALF - 2, 50 + GOAL_HALF + 2);
     var ty = lineY;
+    // يتوقع مسار الكرة لو جاية على مرماه
+    var dirY = p.team === 0 ? 1 : -1;
+    if (ball.vy * dirY > 2) {
+      var tt = (ownGoalY - ball.y) / ball.vy;
+      if (tt > 0 && tt < 2) tx = 50 + (ball.x + ball.vx * tt - 50) * 0.78;
+    }
+    tx = clamp(tx, 50 - GOAL_HALF - 1, 50 + GOAL_HALF + 1);
     var inBox = p.team === 0 ? (ball.y > FY1 - 22) : (ball.y < FY0 + 22);
     var d = dist(p, ball);
     if (inBox && d < 15) {
@@ -345,7 +351,7 @@
       if (dist(p, ball) < 4.6 && p.kickCd <= 0) {
         var dGoal = Math.hypot(50 - p.x, gy - p.y);
         if (p.team === 1) {
-          if (dGoal < 30 && Math.random() < 0.32) kickToward(p, 50 + (Math.random() - 0.5) * 14, gy, 52, 0.09);
+          if (dGoal < 26 && Math.random() < 0.22) kickToward(p, 50 + (Math.random() - 0.5) * 14, gy, 49, 0.14);
           else if (Math.random() < 0.5) {
             var t1 = bestPassTarget(p, 0, attackDir);
             if (t1) kickToward(p, t1.x, t1.y, clamp(dist(p, t1) * 1.5, 20, 44), 0.07);
