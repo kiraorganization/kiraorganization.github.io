@@ -113,11 +113,12 @@
   var ready = false;
   function resize() {
     var r = cvs.getBoundingClientRect();
-    DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
     cw = Math.max(1, r.width); ch = Math.max(1, r.height);
     cvs.width = Math.round(cw * DPR); cvs.height = Math.round(ch * DPR);
-    sc = Math.min(cw / W, ch / H);
-    ox = (cw - W * sc) / 2; oy = (ch - H * sc) / 2;
+    sc = Math.min(cw / VW, ch / VH);
+    ox = (cw - VW * sc) / 2; oy = (ch - VH * sc) / 2;
+    if (typeof buildBackground === 'function') buildBackground();
     if (ready) render();
   }
   window.addEventListener('resize', function () { resize(); });
@@ -169,6 +170,7 @@
 
   function resetPositions(kickTeam) {
     players = makeTeam(0).concat(makeTeam(1));
+    ref.x = 50; ref.y = 62; ref.ang = 0;
     ball.x = 50; ball.y = 75; ball.vx = 0; ball.vy = 0;
     lastTouchTeam = -1;
     // فريق البداية يقف جنب الكرة
@@ -446,6 +448,8 @@
   function stepBall(dt) {
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
+    var bs = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+    if (bs > 0.5) ballRot += (bs * dt) / (BR * 1.4);
     var decay = Math.pow(0.40, dt);
     ball.vx *= decay; ball.vy *= decay;
     if (Math.abs(ball.vx) < 0.4) ball.vx = 0;
@@ -585,6 +589,7 @@
         pickControlled(false);
         stepPlayers(dt);
         stepBall(dt);
+        updateRef(dt);
         updateHud();
       }
     } else if (phase === 'goal' || phase === 'half') {
@@ -598,121 +603,391 @@
     render();
   }
 
+  // ---------- ملعب ومدرجات (بتترسم مرة واحدة) ----------
+  var MARGIN = 10.5;
+  var VW = W + MARGIN * 2, VH = H + MARGIN * 2;
+  var SB = 3.9;                                  // حافة بين الملعب والمدرجات
+  var bg = document.createElement('canvas');
+  var sprites = null, ballSprite = null;
+  var ref = { x: 50, y: 62, ang: 0 };
+  var ballRot = 0;
+
+  function rr(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+
+  function makePlayerSprite(shirt, shorts, sock, skin, hair, isRef) {
+    var S = 128, c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    var g = c.getContext('2d');
+    g.translate(S / 2, S / 2);
+
+    // ظل
+    g.beginPath(); g.ellipse(0, 27, 29, 12, 0, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(0,0,0,0.30)'; g.fill();
+
+    // رجلين
+    g.fillStyle = sock;
+    rr(g, -12.5, 6, 9.5, 21, 3.5); g.fill();
+    rr(g, 3, 6, 9.5, 21, 3.5); g.fill();
+    // جزم
+    g.fillStyle = '#14171c';
+    rr(g, -13, 24, 10.5, 8, 3.5); g.fill();
+    rr(g, 2.5, 24, 10.5, 8, 3.5); g.fill();
+
+    // شورت
+    g.fillStyle = shorts;
+    rr(g, -14.5, -3, 29, 16, 5); g.fill();
+
+    // جسم
+    g.fillStyle = shirt;
+    rr(g, -15, -23, 30, 24, 7); g.fill();
+    g.beginPath(); g.arc(-15, -17, 6.6, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(15, -17, 6.6, 0, Math.PI * 2); g.fill();
+    // إيدين
+    g.fillStyle = skin;
+    g.beginPath(); g.arc(-19, -8, 4.4, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(19, -8, 4.4, 0, Math.PI * 2); g.fill();
+
+    // ياقة
+    g.strokeStyle = isRef ? '#f5d21f' : 'rgba(255,255,255,0.65)';
+    g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(-7, -21); g.lineTo(7, -21); g.stroke();
+    if (isRef) {
+      g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(-15, -12); g.lineTo(15, -12); g.stroke();
+    }
+
+    // لمعة القميص
+    var gr = g.createLinearGradient(-15, -23, 15, 1);
+    gr.addColorStop(0, 'rgba(255,255,255,0.24)');
+    gr.addColorStop(0.55, 'rgba(255,255,255,0.02)');
+    gr.addColorStop(1, 'rgba(0,0,0,0.20)');
+    g.fillStyle = gr;
+    rr(g, -15, -23, 30, 24, 7); g.fill();
+
+    // رقبة
+    g.fillStyle = skin;
+    rr(g, -5, -27, 10, 8, 3); g.fill();
+
+    // راس
+    g.beginPath(); g.arc(0, -34, 11, 0, Math.PI * 2); g.fillStyle = skin; g.fill();
+    // شعر (منظر من فوق)
+    g.beginPath(); g.ellipse(0, -36, 10.9, 9.6, 0, 0, Math.PI * 2); g.fillStyle = hair; g.fill();
+    g.beginPath(); g.ellipse(0, -29, 7.6, 4.2, 0, 0, Math.PI * 2); g.fillStyle = skin; g.fill();
+    g.beginPath(); g.ellipse(0, -38.5, 9.2, 6.4, 0, 0, Math.PI * 2); g.fillStyle = hair; g.fill();
+
+    return c;
+  }
+
+  function makeBallSprite() {
+    var S = 64, c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    var g = c.getContext('2d');
+    g.translate(S / 2, S / 2);
+    var R = 26;
+    g.beginPath(); g.ellipse(0, 22, 22, 8, 0, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(0,0,0,0.30)'; g.fill();
+    var gr = g.createRadialGradient(-8, -10, 3, 0, 0, R);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.65, '#f2f5f8'); gr.addColorStop(1, '#c8d0d8');
+    g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(40,50,60,0.55)'; g.lineWidth = 1.6; g.stroke();
+    // بقع سودا
+    g.fillStyle = 'rgba(26,32,40,0.85)';
+    function patch(cx, cy, r) {
+      g.beginPath();
+      for (var i = 0; i < 5; i++) {
+        var a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+        var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.closePath(); g.fill();
+    }
+    patch(0, 0, 7.5);
+    patch(-13, -11, 5);
+    patch(13, -10, 5);
+    patch(-11, 13, 5);
+    patch(12, 12, 5);
+    return c;
+  }
+
+  function buildSprites() {
+    sprites = {
+      u: makePlayerSprite('#2f6df5', '#f2f5fb', '#1b3fa8', '#f0c9a0', '#241d18', false),
+      ugk: makePlayerSprite('#f5c518', '#1b1f26', '#8a6a00', '#e8bd92', '#241d18', false),
+      o: makePlayerSprite('#e23b2e', '#141821', '#8c1c12', '#d9a97e', '#161616', false),
+      ogk: makePlayerSprite('#7fdc4a', '#12351a', '#2f6b16', '#e8bd92', '#161616', false),
+      ref: makePlayerSprite('#1b1f28', '#1b1f28', '#f5d21f', '#d9a37a', '#141414', true)
+    };
+    ballSprite = makeBallSprite();
+  }
+
+  // ---------- رسم الملعب والمدرجات ----------
+  function drawStadium(g) {
+    // سماء/خلفية
+    var sky = g.createLinearGradient(0, -MARGIN, 0, H + MARGIN);
+    sky.addColorStop(0, '#0b1826');
+    sky.addColorStop(0.5, '#0a1420');
+    sky.addColorStop(1, '#08111a');
+    g.fillStyle = sky;
+    g.fillRect(-MARGIN, -MARGIN, VW, VH);
+
+    // قاعدة المدرجات
+    g.fillStyle = '#1b2432';
+    g.fillRect(-MARGIN, -MARGIN, VW, VH);
+
+    // كراسي المدرجات (أربع جهات)
+    var bands = [
+      [-MARGIN, -MARGIN, VW, MARGIN - SB],
+      [-MARGIN, H + SB, VW, MARGIN - SB],
+      [-MARGIN, -MARGIN, MARGIN - SB, VH],
+      [W + SB, -MARGIN, MARGIN - SB, VH]
+    ];
+    for (var b = 0; b < bands.length; b++) {
+      var q = bands[b];
+      g.fillStyle = '#212b3a';
+      g.fillRect(q[0], q[1], q[2], q[3]);
+      // صفوف الكراسي
+      g.fillStyle = 'rgba(0,0,0,0.22)';
+      if (b < 2) {
+        for (var yy = q[1]; yy < q[1] + q[3]; yy += 1.5) g.fillRect(q[0], yy, q[2], 0.5);
+      } else {
+        for (var xx = q[0]; xx < q[0] + q[2]; xx += 1.5) g.fillRect(xx, q[1], 0.5, q[3]);
+      }
+    }
+
+    // الجمهور
+    var crowdCols = ['#e9e9f0', '#cfc6b4', '#e0b64a', '#c94b3f', '#4a7fd0',
+                     '#8f8f9c', '#f2f2f2', '#3d6b45', '#b8562f', '#6d7fa8'];
+    for (var b2 = 0; b2 < bands.length; b2++) {
+      var r2 = bands[b2];
+      var n = Math.round(r2[2] * r2[3] * 3.4);
+      for (var i = 0; i < n; i++) {
+        g.fillStyle = crowdCols[(Math.random() * crowdCols.length) | 0];
+        g.globalAlpha = 0.35 + Math.random() * 0.55;
+        var px = r2[0] + Math.random() * r2[2];
+        var py = r2[1] + Math.random() * r2[3];
+        var sz = 0.26 + Math.random() * 0.24;
+        g.fillRect(px, py, sz, sz);
+      }
+    }
+    g.globalAlpha = 1;
+
+    // كشافات
+    var lights = [[-MARGIN * 0.5, -MARGIN * 0.5], [W + MARGIN * 0.5, -MARGIN * 0.5],
+                  [-MARGIN * 0.5, H + MARGIN * 0.5], [W + MARGIN * 0.5, H + MARGIN * 0.5]];
+    for (var l = 0; l < lights.length; l++) {
+      var lg = g.createRadialGradient(lights[l][0], lights[l][1], 1, lights[l][0], lights[l][1], 42);
+      lg.addColorStop(0, 'rgba(220,240,255,0.30)');
+      lg.addColorStop(1, 'rgba(220,240,255,0)');
+      g.fillStyle = lg;
+      g.fillRect(-MARGIN, -MARGIN, VW, VH);
+    }
+
+    // سور/لوحات حوالين الملعب
+    g.fillStyle = '#0f1720';
+    g.fillRect(-SB, -SB, W + SB * 2, SB - 0.9);
+    g.fillRect(-SB, H + 0.9, W + SB * 2, SB - 0.9);
+    g.fillRect(-SB, -SB, SB - 0.9, H + SB * 2);
+    g.fillRect(W + 0.9, -SB, SB - 0.9, H + SB * 2);
+    // إعلانات
+    var adCols = ['#123a6b', '#7a1f1f', '#1d5c37', '#3a2a6b', '#6b4a12'];
+    for (var ad = 0; ad < 6; ad++) {
+      g.fillStyle = adCols[ad % adCols.length];
+      g.globalAlpha = 0.9;
+      g.fillRect(-SB + 0.5 + ad * 16.5, -SB + 0.5, 13, 2.4);
+      g.fillRect(-SB + 0.5 + ad * 16.5, H + SB - 3.1, 13, 2.4);
+    }
+    g.globalAlpha = 1;
+  }
+
+  function drawPitch(g) {
+    // نجيلة
+    var stripes = 10, sh = H / stripes;
+    for (var i = 0; i < stripes; i++) {
+      g.fillStyle = i % 2 ? '#1d7338' : '#196a33';
+      g.fillRect(0, i * sh, W, sh);
+    }
+    // نسيج خفيف
+    for (var t = 0; t < 2200; t++) {
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+      g.fillRect(Math.random() * W, Math.random() * H, 0.7, 0.35);
+    }
+    // إضاءة من النص
+    var lg = g.createRadialGradient(50, 60, 12, 50, 75, 105);
+    lg.addColorStop(0, 'rgba(255,255,255,0.10)');
+    lg.addColorStop(0.6, 'rgba(255,255,255,0.02)');
+    lg.addColorStop(1, 'rgba(0,0,0,0.30)');
+    g.fillStyle = lg;
+    g.fillRect(0, 0, W, H);
+
+    // خطوط
+    g.strokeStyle = 'rgba(255,255,255,0.82)';
+    g.lineWidth = 0.55;
+    g.lineJoin = 'round';
+    g.strokeRect(FX0, FY0, FX1 - FX0, FY1 - FY0);
+    g.beginPath(); g.moveTo(FX0, 75); g.lineTo(FX1, 75); g.stroke();
+    g.beginPath(); g.arc(50, 75, 12, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(50, 75, 1.0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
+
+    // مناطق الجزاء + مناطق المرمى
+    g.strokeRect(50 - 28, FY0, 56, 20);
+    g.strokeRect(50 - 28, FY1 - 20, 56, 20);
+    g.strokeRect(50 - 13, FY0, 26, 7);
+    g.strokeRect(50 - 13, FY1 - 7, 26, 7);
+    // أقواس الجزاء
+    g.beginPath(); g.arc(50, FY0 + 12, 9, 0.18 * Math.PI, 0.82 * Math.PI); g.stroke();
+    g.beginPath(); g.arc(50, FY1 - 12, 9, 1.18 * Math.PI, 1.82 * Math.PI); g.stroke();
+    // أقواس الكورنر
+    g.beginPath(); g.arc(FX0, FY0, 2.6, 0, Math.PI / 2); g.stroke();
+    g.beginPath(); g.arc(FX1, FY0, 2.6, Math.PI / 2, Math.PI); g.stroke();
+    g.beginPath(); g.arc(FX0, FY1, 2.6, -Math.PI / 2, 0); g.stroke();
+    g.beginPath(); g.arc(FX1, FY1, 2.6, Math.PI, Math.PI * 1.5); g.stroke();
+
+    // مرمى بشبكة
+    function goal(top) {
+      var gy = top ? FY0 : FY1;
+      var dir = top ? -1 : 1;
+      var depth = 3.4;
+      // أرضية الشبكة
+      g.fillStyle = 'rgba(10,20,14,0.35)';
+      g.fillRect(50 - GOAL_HALF, top ? gy - depth : gy, GOAL_HALF * 2, depth);
+      // شبكة
+      g.strokeStyle = 'rgba(255,255,255,0.30)';
+      g.lineWidth = 0.18;
+      for (var x = 50 - GOAL_HALF; x <= 50 + GOAL_HALF + 0.01; x += 1.4) {
+        g.beginPath(); g.moveTo(x, gy); g.lineTo(x, gy + dir * depth); g.stroke();
+      }
+      for (var d2 = 0; d2 <= depth; d2 += 1.1) {
+        g.beginPath(); g.moveTo(50 - GOAL_HALF, gy + dir * d2); g.lineTo(50 + GOAL_HALF, gy + dir * d2); g.stroke();
+      }
+      // قوائم
+      g.strokeStyle = '#f7fbff';
+      g.lineWidth = 1.0;
+      g.beginPath();
+      g.moveTo(50 - GOAL_HALF, gy + dir * depth);
+      g.lineTo(50 - GOAL_HALF, gy);
+      g.lineTo(50 + GOAL_HALF, gy);
+      g.lineTo(50 + GOAL_HALF, gy + dir * depth);
+      g.stroke();
+      // ظل القائمين
+      g.strokeStyle = 'rgba(0,0,0,0.25)';
+      g.lineWidth = 0.5;
+      g.beginPath(); g.moveTo(50 - GOAL_HALF + 0.5, gy + dir * depth); g.lineTo(50 - GOAL_HALF + 0.5, gy); g.stroke();
+    }
+    goal(true); goal(false);
+  }
+
+  function buildBackground() {
+    if (!(sc > 0)) return;
+    var pxW = Math.max(2, Math.round(VW * sc * DPR));
+    var pxH = Math.max(2, Math.round(VH * sc * DPR));
+    if (bg.width !== pxW) bg.width = pxW;
+    if (bg.height !== pxH) bg.height = pxH;
+    var g = bg.getContext('2d');
+    var k = pxW / VW;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.translate(MARGIN, MARGIN);
+    drawStadium(g);
+    drawPitch(g);
+  }
+
   // ---------- render ----------
   function render() {
     if (!(sc > 0)) return;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.fillStyle = '#0a1b10';
+    ctx.fillStyle = '#070d14';
     ctx.fillRect(0, 0, cw, ch);
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(sc, sc);
-
-    drawPitch();
+    if (bg.width > 2) ctx.drawImage(bg, -MARGIN, -MARGIN, VW, VH);
+    drawReferee();
     drawPlayers();
     drawBall();
     ctx.restore();
   }
 
-  function drawPitch() {
-    // نجيلة
-    var stripes = 9, sh = H / stripes;
-    for (var i = 0; i < stripes; i++) {
-      ctx.fillStyle = i % 2 ? '#1c6f37' : '#17602f';
-      ctx.fillRect(0, i * sh, W, sh);
-    }
-    // ظل خفيف
-    var g = ctx.createRadialGradient(50, 75, 20, 50, 75, 110);
-    g.addColorStop(0, 'rgba(255,255,255,0.06)');
-    g.addColorStop(1, 'rgba(0,0,0,0.28)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+  function drawSprite(spr, x, y, ang, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.drawImage(spr, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-    ctx.lineWidth = 0.55;
-    ctx.lineJoin = 'round';
-    ctx.strokeRect(FX0, FY0, FX1 - FX0, FY1 - FY0);
-    // خط المنتصف ودائرة
-    ctx.beginPath(); ctx.moveTo(FX0, 75); ctx.lineTo(FX1, 75); ctx.stroke();
-    ctx.beginPath(); ctx.arc(50, 75, 12, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(50, 75, 1.1, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fill();
-    // مناطق الجزاء
-    ctx.strokeRect(50 - 28, FY0, 56, 20);
-    ctx.strokeRect(50 - 28, FY1 - 20, 56, 20);
-    ctx.strokeRect(50 - 13, FY0, 26, 7);
-    ctx.strokeRect(50 - 13, FY1 - 7, 26, 7);
-
-    // المرمى
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.fillRect(50 - GOAL_HALF, FY0 - 3.2, GOAL_HALF * 2, 3.2);
-    ctx.fillRect(50 - GOAL_HALF, FY1, GOAL_HALF * 2, 3.2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 0.6;
-    ctx.strokeRect(50 - GOAL_HALF, FY0 - 3.2, GOAL_HALF * 2, 3.2);
-    ctx.strokeRect(50 - GOAL_HALF, FY1, GOAL_HALF * 2, 3.2);
-    // شبكة بسيطة
-    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-    ctx.lineWidth = 0.25;
-    for (var x = 50 - GOAL_HALF + 2; x < 50 + GOAL_HALF; x += 2) {
-      ctx.beginPath(); ctx.moveTo(x, FY0 - 3.2); ctx.lineTo(x, FY0); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x, FY1); ctx.lineTo(x, FY1 + 3.2); ctx.stroke();
-    }
+  function drawReferee() {
+    if (!sprites) return;
+    drawSprite(sprites.ref, ref.x, ref.y, ref.ang, PR * 2 * 1.5);
   }
 
   function drawPlayers() {
+    if (!sprites) return;
+    var size = PR * 2 * 1.55;
     for (var i = 0; i < players.length; i++) {
       var p = players[i];
-      // ظل
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y + PR * 0.75, PR * 0.95, PR * 0.45, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.fill();
-
-      var isGK = p.role === 'GK';
-      var base = isGK ? (p.team === 0 ? '#f2c12e' : '#8ee04a')
-        : (p.team === 0 ? '#3d7bfd' : '#e8402f');
-      var grad = ctx.createRadialGradient(p.x - PR * 0.35, p.y - PR * 0.4, PR * 0.2, p.x, p.y, PR);
-      grad.addColorStop(0, p.team === 0 ? (isGK ? '#ffe58a' : '#9dbaff') : (isGK ? '#c8ffa0' : '#ff9a8c'));
-      grad.addColorStop(1, base);
-      ctx.beginPath(); ctx.arc(p.x, p.y, PR, 0, Math.PI * 2);
-      ctx.fillStyle = grad; ctx.fill();
-      ctx.lineWidth = 0.35; ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.stroke();
-
-      // رقم
-      ctx.fillStyle = 'rgba(255,255,255,0.95)';
-      ctx.font = 'bold 2.4px "Segoe UI",Tahoma,sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(p.num), p.x, p.y + 0.15);
-
+      // دايرة اللاعب اللي بتتحكم فيه
       if (p === controlled) {
-        ctx.beginPath(); ctx.arc(p.x, p.y, PR + 1.0, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 0.7; ctx.stroke();
-        ctx.beginPath(); ctx.arc(p.x, p.y, PR + 1.9, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 0.5; ctx.stroke();
-        // سهم فوق اللاعب
         ctx.beginPath();
-        ctx.moveTo(p.x, p.y - PR - 3.6);
-        ctx.lineTo(p.x - 1.5, p.y - PR - 1.6);
-        ctx.lineTo(p.x + 1.5, p.y - PR - 1.6);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+        ctx.ellipse(p.x, p.y + 0.9, PR + 1.6, PR * 0.85, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 0.55;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 0.9, PR + 2.6, PR * 1.35, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 0.45;
+        ctx.stroke();
       }
+      var key = p.role === 'GK' ? (p.team === 0 ? 'ugk' : 'ogk') : (p.team === 0 ? 'u' : 'o');
+      var moving = Math.abs(p.vx) + Math.abs(p.vy) > 1.2;
+      var target = moving ? Math.atan2(p.vy, p.vx) + Math.PI / 2 : (p.team === 0 ? 0 : Math.PI);
+      if (p.ang === undefined) p.ang = target;
+      var da = target - p.ang;
+      while (da > Math.PI) da -= Math.PI * 2;
+      while (da < -Math.PI) da += Math.PI * 2;
+      p.ang += da * 0.25;
+      drawSprite(sprites[key], p.x, p.y, p.ang, size);
     }
   }
 
   function drawBall() {
-    ctx.beginPath();
-    ctx.ellipse(ball.x, ball.y + BR * 0.9, BR * 0.9, BR * 0.4, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fill();
+    if (!ballSprite) return;
+    ctx.save();
+    ctx.translate(ball.x, ball.y);
+    ctx.rotate(ballRot);
+    var s = BR * 2 * 1.5;
+    ctx.drawImage(ballSprite, -s / 2, -s / 2, s, s);
+    ctx.restore();
+  }
 
-    var g = ctx.createRadialGradient(ball.x - BR * 0.4, ball.y - BR * 0.45, BR * 0.15, ball.x, ball.y, BR);
-    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#cfd6dd');
-    ctx.beginPath(); ctx.arc(ball.x, ball.y, BR, 0, Math.PI * 2);
-    ctx.fillStyle = g; ctx.fill();
-    ctx.lineWidth = 0.25; ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.stroke();
-    ctx.fillStyle = 'rgba(30,40,50,0.55)';
-    ctx.beginPath(); ctx.arc(ball.x, ball.y, BR * 0.34, 0, Math.PI * 2); ctx.fill();
+  // ---------- الحكم ----------
+  function updateRef(dt) {
+    var tx = 50 + (ball.x - 50) * 0.55;
+    var ty = 75 + (ball.y - 75) * 0.55 + 9;
+    var dx = tx - ball.x, dy = ty - ball.y;
+    var d = Math.sqrt(dx * dx + dy * dy) || 1;
+    if (d < 13) { tx = ball.x + dx / d * 13; ty = ball.y + dy / d * 13; }
+    tx = clamp(tx, FX0 + 4, FX1 - 4);
+    ty = clamp(ty, FY0 + 4, FY1 - 4);
+    var k = Math.min(1, dt * 3.0);
+    var px = ref.x, py = ref.y;
+    ref.x += (tx - ref.x) * k;
+    ref.y += (ty - ref.y) * k;
+    var vx = ref.x - px, vy = ref.y - py;
+    if (Math.sqrt(vx * vx + vy * vy) > 0.02) {
+      var target = Math.atan2(vy, vx) + Math.PI / 2;
+      var da = target - ref.ang;
+      while (da > Math.PI) da -= Math.PI * 2;
+      while (da < -Math.PI) da += Math.PI * 2;
+      ref.ang += da * 0.2;
+    }
   }
 
   // ---------- input ----------
@@ -781,6 +1056,7 @@
   });
 
   // ---------- boot ----------
+  buildSprites();
   resetPositions(0);
   resize();
   ready = true;
