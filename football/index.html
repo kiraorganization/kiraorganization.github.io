@@ -102,12 +102,13 @@
   var GOAL_HALF = 11;                             // نصف عرض المرمى
   var PR = 2.5, BR = 1.35;                        // نصف قطر اللاعب والكرة
   var MATCH_LEN = 120, HALF = 60;
-  var USER_SPEED = 25.5, OPP_SPEED = 23.5, GK_SPEED = 20;
+  var USER_SPEED = 25.5, OPP_SPEED = 23.0, GK_SPEED = 23;
 
   var cvs = document.getElementById('pitch');
   var ctx = cvs.getContext('2d');
   var DPR = 1, cw = 0, ch = 0, sc = 1, ox = 0, oy = 0;
 
+  var ready = false;
   function resize() {
     var r = cvs.getBoundingClientRect();
     DPR = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -115,9 +116,10 @@
     cvs.width = Math.round(cw * DPR); cvs.height = Math.round(ch * DPR);
     sc = Math.min(cw / W, ch / H);
     ox = (cw - W * sc) / 2; oy = (ch - H * sc) / 2;
+    if (ready) render();
   }
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
+  window.addEventListener('resize', function () { resize(); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { resize(); render(); }, 250); });
 
   // ---------- helpers ----------
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -311,12 +313,12 @@
   function gkAI(p, dt) {
     var ownGoalY = p.team === 0 ? FY1 : FY0;
     var lineY = ownGoalY + (p.team === 0 ? -3.5 : 3.5);
-    var tx = 50 + (ball.x - 50) * 0.6;
+    var tx = 50 + (ball.x - 50) * 0.78;
     tx = clamp(tx, 50 - GOAL_HALF - 2, 50 + GOAL_HALF + 2);
     var ty = lineY;
-    var inBox = p.team === 0 ? (ball.y > FY1 - 19) : (ball.y < FY0 + 19);
+    var inBox = p.team === 0 ? (ball.y > FY1 - 22) : (ball.y < FY0 + 22);
     var d = dist(p, ball);
-    if (inBox && d < 12) {
+    if (inBox && d < 15) {
       tx = ball.x; ty = ball.y;
       if (d < 4.2 && p.kickCd <= 0) {
         var dirY = p.team === 0 ? -1 : 1;
@@ -343,8 +345,8 @@
       if (dist(p, ball) < 4.6 && p.kickCd <= 0) {
         var dGoal = Math.hypot(50 - p.x, gy - p.y);
         if (p.team === 1) {
-          if (dGoal < 34 && Math.random() < 0.55) kickToward(p, 50 + (Math.random() - 0.5) * 12, gy, 56, 0.06);
-          else if (Math.random() < 0.45) {
+          if (dGoal < 30 && Math.random() < 0.32) kickToward(p, 50 + (Math.random() - 0.5) * 14, gy, 52, 0.09);
+          else if (Math.random() < 0.5) {
             var t1 = bestPassTarget(p, 0, attackDir);
             if (t1) kickToward(p, t1.x, t1.y, clamp(dist(p, t1) * 1.5, 20, 44), 0.07);
           }
@@ -358,6 +360,9 @@
           }
         }
       }
+    } else if (poss !== p.team && p.rank < 2) {
+      tx = ball.x + ball.vx * 0.1;
+      ty = ball.y + ball.vy * 0.1;
     } else {
       tx = p.homeX * 0.62 + ball.x * 0.38;
       ty = p.homeY + (ball.y - H / 2) * 0.24;
@@ -373,6 +378,14 @@
   function stepPlayers(dt) {
     if (controlLock > 0) controlLock -= dt;
     if (tackle.t > 0) tackle.t -= dt;
+    for (var t = 0; t < 2; t++) {
+      var arr = [];
+      for (var j = 0; j < players.length; j++) {
+        if (players[j].team === t && players[j].role !== 'GK') arr.push(players[j]);
+      }
+      arr.sort(function (a, b) { return dist(a, ball) - dist(b, ball); });
+      for (var r = 0; r < arr.length; r++) arr[r].rank = r;
+    }
     for (var i = 0; i < players.length; i++) {
       var p = players[i];
       if (p.kickCd > 0) p.kickCd -= dt;
@@ -440,10 +453,10 @@
 
     // حوائط الملعب (كرة حية، من غير رميات تماس)
     var inMouth = Math.abs(ball.x - 50) < GOAL_HALF - BR * 0.2;
-    if (ball.x < FX0 + BR) { ball.x = FX0 + BR; ball.vx = Math.abs(ball.vx) * 0.62; }
-    if (ball.x > FX1 - BR) { ball.x = FX1 - BR; ball.vx = -Math.abs(ball.vx) * 0.62; }
-    if (ball.y < FY0 + BR && !inMouth) { ball.y = FY0 + BR; ball.vy = Math.abs(ball.vy) * 0.62; }
-    if (ball.y > FY1 - BR && !inMouth) { ball.y = FY1 - BR; ball.vy = -Math.abs(ball.vy) * 0.62; }
+    if (ball.x < FX0 + BR) { ball.x = FX0 + BR; ball.vx = Math.abs(ball.vx) * 0.7 + 0.6; ball.vy += (Math.random() - 0.5) * 5; }
+    if (ball.x > FX1 - BR) { ball.x = FX1 - BR; ball.vx = -Math.abs(ball.vx) * 0.7 - 0.6; ball.vy += (Math.random() - 0.5) * 5; }
+    if (ball.y < FY0 + BR && !inMouth) { ball.y = FY0 + BR; ball.vy = Math.abs(ball.vy) * 0.7 + 0.6; ball.vx += (Math.random() - 0.5) * 5; }
+    if (ball.y > FY1 - BR && !inMouth) { ball.y = FY1 - BR; ball.vy = -Math.abs(ball.vy) * 0.7 - 0.6; ball.vx += (Math.random() - 0.5) * 5; }
 
     // جول
     if (ball.y < FY0 - BR * 0.5 && inMouth) onGoal(0);
@@ -559,6 +572,7 @@
 
   // ---------- render ----------
   function render() {
+    if (!(sc > 0)) return;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
     ctx.fillStyle = '#0a1b10';
@@ -741,9 +755,14 @@
   // ---------- boot ----------
   resetPositions(0);
   resize();
+  ready = true;
+  render();
   requestAnimationFrame(function () { resize(); render(); });
   updateHud();
-  setTimeout(resize, 300);
+  setTimeout(function () { resize(); render(); }, 300);
+  if (window.ResizeObserver) {
+    try { new ResizeObserver(function () { resize(); }).observe(cvs); } catch (e) {}
+  }
 
   // واجهة للاختبار الآلي
   window.__game = {
