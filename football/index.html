@@ -102,7 +102,7 @@
   var GOAL_HALF = 11;                             // نصف عرض المرمى
   var PR = 2.5, BR = 1.35;                        // نصف قطر اللاعب والكرة
   var MATCH_LEN = 120, HALF = 60;
-  var USER_SPEED = 25.5, OPP_SPEED = 22.2, GK_SPEED = 23;
+  var USER_SPEED = 25.5, OPP_SPEED = 21.8, GK_SPEED = 23;
 
   var cvs = document.getElementById('pitch');
   var ctx = cvs.getContext('2d');
@@ -195,7 +195,7 @@
     if (force || !controlled) { controlled = best; controlLock = 0; return; }
     if (controlLock > 0) return;
     var dCur = dist(controlled, ball);
-    if (best !== controlled && (bd < dCur - 4 || dCur > 16)) { controlled = best; controlLock = 0.4; }
+    if (best !== controlled && (bd < dCur - 6 || dCur > 20)) { controlled = best; controlLock = 0.6; }
   }
 
   // ---------- audio ----------
@@ -350,19 +350,26 @@
       ty = ball.y + ball.vy * 0.12;
       if (dist(p, ball) < 4.6 && p.kickCd <= 0) {
         var dGoal = Math.hypot(50 - p.x, gy - p.y);
+        var ownHalf = p.team === 0 ? p.y > 76 : p.y < 74;
         if (p.team === 1) {
           if (dGoal < 26 && Math.random() < 0.22) kickToward(p, 50 + (Math.random() - 0.5) * 14, gy, 49, 0.14);
-          else if (Math.random() < 0.5) {
+          else if (Math.random() < 0.55) {
             var t1 = bestPassTarget(p, 0, attackDir);
             if (t1) kickToward(p, t1.x, t1.y, clamp(dist(p, t1) * 1.5, 20, 44), 0.07);
+            else if (ownHalf) kickToward(p, 50 + (Math.random() - 0.5) * 44, gy, 42, 0.14);
+          } else if (ownHalf) {
+            kickToward(p, 50 + (Math.random() - 0.5) * 44, gy, 42, 0.14);
           }
         } else {
-          if (controlled && controlled !== p && controlled.team === 0 && Math.random() < 0.55 &&
+          if (controlled && controlled !== p && controlled.team === 0 && Math.random() < 0.6 &&
               dist(p, controlled) > 8 && dist(p, controlled) < 40) {
             kickToward(p, controlled.x + controlled.vx * 0.12, controlled.y + controlled.vy * 0.12,
               clamp(dist(p, controlled) * 1.5, 20, 44), 0.05);
-          } else if (dGoal < 32 && Math.random() < 0.5) {
+          } else if (dGoal < 32 && Math.random() < 0.55) {
             kickToward(p, 50 + (Math.random() - 0.5) * 10, gy, 58, 0.06);
+          } else if (ownHalf) {
+            // تشتيت بعيد عن مرمانا
+            kickToward(p, 50 + (Math.random() - 0.5) * 44, gy, 44, 0.14);
           }
         }
       }
@@ -450,10 +457,21 @@
         var nx = dx / d, ny = dy / d;
         ball.x = p.x + nx * (PR + BR);
         ball.y = p.y + ny * (PR + BR);
-        var ps = Math.hypot(p.vx, p.vy);
-        ball.vx = p.vx * 1.15 + nx * Math.max(1.5, ps * 0.35);
-        ball.vy = p.vy * 1.15 + ny * Math.max(1.5, ps * 0.35);
-        if (ps > 1) { lastTouchTeam = p.team; p.flash = 0.12; }
+        var inOwnBox = (p.team === 0 && ball.y > FY1 - 20) || (p.team === 1 && ball.y < FY0 + 20);
+        if (inOwnBox) {
+          // المدافع بيشوت الكورة بعيد عن مرماه
+          var dirY = p.team === 0 ? -1 : 1;
+          ball.x = p.x; ball.y = p.y + dirY * (PR + BR + 0.2);
+          ball.vx = (Math.random() - 0.5) * 24 + (ball.x < 50 ? -5 : 5);
+          ball.vy = dirY * (30 + Math.random() * 14);
+          if (p.kickCd <= 0) { p.kickCd = 0.5; sfx('kick'); }
+        } else {
+          var ps = Math.hypot(p.vx, p.vy);
+          ball.vx = p.vx * 1.15 + nx * Math.max(1.5, ps * 0.35);
+          ball.vy = p.vy * 1.15 + ny * Math.max(1.5, ps * 0.35);
+        }
+        lastTouchTeam = p.team;
+        if (Math.hypot(p.vx, p.vy) > 1) p.flash = 0.12;
       }
     }
 
