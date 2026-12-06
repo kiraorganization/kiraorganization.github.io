@@ -20,8 +20,10 @@
   .team{font-size:14px;font-weight:700;opacity:.9;display:flex;align-items:center;gap:6px}
   .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
   .dot.you{background:#3d7bfd}.dot.opp{background:#e8402f}
-  #score{font-size:22px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;
-    background:rgba(255,255,255,.08);padding:3px 12px;border-radius:10px;min-width:86px;text-align:center}
+  #score{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;display:flex;align-items:center;
+    justify-content:center;gap:9px;background:rgba(255,255,255,.08);padding:3px 12px;
+    border-radius:10px;min-width:86px;text-align:center}
+  #score .dash{opacity:.45;font-weight:600}
   #clock{position:absolute;inset-inline-end:14px;font-size:15px;font-weight:700;opacity:.85;
     font-variant-numeric:tabular-nums;background:rgba(255,255,255,.07);padding:4px 9px;border-radius:8px}
   #halfLabel{position:absolute;inset-inline-start:14px;font-size:12px;opacity:.6;font-weight:700}
@@ -69,7 +71,7 @@
 <div id="app">
   <div id="hud">
     <div class="team"><span class="dot you"></span>أنت</div>
-    <div id="score">0 - 0</div>
+    <div id="score"><span id="s0">0</span><span class="dash">-</span><span id="s1">0</span></div>
     <div class="team"><span class="dot opp"></span>الخصم</div>
     <div id="clock">2:00</div>
     <div id="halfLabel">الشوط الأول</div>
@@ -502,6 +504,7 @@
 
   // ---------- HUD / overlay ----------
   var elScore = document.getElementById('score');
+  var elS0 = document.getElementById('s0'), elS1 = document.getElementById('s1');
   var elClock = document.getElementById('clock');
   var elHalf = document.getElementById('halfLabel');
   var elBig = document.getElementById('bigMsg');
@@ -509,7 +512,8 @@
   var elCard = elOverlay.querySelector('.card');
 
   function updateHud() {
-    elScore.textContent = score[0] + ' - ' + score[1];
+    elS0.textContent = String(score[0]);
+    elS1.textContent = String(score[1]);
     var t = Math.max(0, Math.ceil(timeLeft));
     var m = Math.floor(t / 60), s = t % 60;
     elClock.textContent = m + ':' + (s < 10 ? '0' + s : s);
