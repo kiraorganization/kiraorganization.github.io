@@ -730,42 +730,56 @@
 
   // ---------- رسم الملعب والمدرجات ----------
   function standBand(g, x, y, w, h, axis) {
-    var rows = 4;
+    var rows = 5;
     var depth = axis === 'h' ? h : w;
     var step = depth / rows;
-    var cols = ['#e9e9f0', '#cfc6b4', '#e6bd52', '#cf5145', '#4a7fd0',
-                '#9a9aa8', '#f4f4f4', '#42734c', '#c05f33', '#7486ad', '#d8d8e2'];
-    for (var r = 0; r < rows; r++) {
-      // درجة
-      g.fillStyle = r % 2 ? '#1b2533' : '#222e3e';
-      if (axis === 'h') g.fillRect(x, y + r * step, w, step);
-      else g.fillRect(x + r * step, y, step, h);
-      // ظل بين الصفوف
-      g.fillStyle = 'rgba(0,0,0,0.35)';
-      if (axis === 'h') g.fillRect(x, y + r * step + step - 0.35, w, 0.35);
-      else g.fillRect(x + r * step + step - 0.35, y, 0.35, h);
+    var cols = ['#dfe2ea', '#c9c0ad', '#e3ba52', '#c14a3e', '#4a76c4',
+                '#8e8e9c', '#f0f0f0', '#3f6b47', '#b25a33', '#6c7da3', '#d2d2dc'];
+    // قاعدة الكراسي
+    g.fillStyle = '#121a25';
+    if (axis === 'h') g.fillRect(x, y, w, h); else g.fillRect(x, y, w, h);
 
-      // جمهور على الصف
+    for (var r = 0; r < rows; r++) {
+      var bandStart = (axis === 'h' ? y : x) + r * step;
+      // الكراسي
+      g.fillStyle = r % 2 ? '#182231' : '#1d2839';
+      if (axis === 'h') g.fillRect(x, bandStart, w, step);
+      else g.fillRect(bandStart, y, step, h);
+      // ظل الدرجة
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      if (axis === 'h') g.fillRect(x, bandStart + step - 0.28, w, 0.28);
+      else g.fillRect(bandStart + step - 0.28, y, 0.28, h);
+
+      // الجمهور: ناس على الصف
       var len = axis === 'h' ? w : h;
-      var startX = axis === 'h' ? x : x + r * step;
-      var startY = axis === 'h' ? y + r * step : y;
-      var n = Math.round(len / 0.95);
+      var n = Math.floor(len / 0.86);
+      var personH = step * 0.62;
       for (var i = 0; i < n; i++) {
-        if (Math.random() < 0.14) continue;
-        var t = (i + 0.5) * 0.95 + (Math.random() - 0.5) * 0.35;
-        var off = 0.55 + Math.random() * (step - 1.1);
-        var px = axis === 'h' ? startX + t : startX + off;
-        var py = axis === 'h' ? startY + off : startY + t;
-        g.globalAlpha = 0.55 + Math.random() * 0.45;
+        if (Math.random() < 0.22) continue;
+        var t = (i + 0.5) * 0.86 + (Math.random() - 0.5) * 0.2;
+        var off = step * 0.30 + Math.random() * (step * 0.18);
+        var px = axis === 'h' ? x + t : bandStart + off;
+        var py = axis === 'h' ? bandStart + off : y + t;
+        var cw = 0.52 + Math.random() * 0.14;
+        g.globalAlpha = 0.8 + Math.random() * 0.2;
         g.fillStyle = cols[(Math.random() * cols.length) | 0];
-        var sz = 0.42 + Math.random() * 0.22;
-        g.fillRect(px, py, sz, sz);
+        if (axis === 'h') g.fillRect(px - cw / 2, py, cw, personH);
+        else g.fillRect(px, py - cw / 2, personH, cw);
         // راس
-        g.fillStyle = 'rgba(0,0,0,0.25)';
-        g.fillRect(px + sz * 0.25, py - 0.18, sz * 0.5, 0.2);
+        g.fillStyle = 'rgba(20,26,34,0.55)';
+        if (axis === 'h') g.fillRect(px - cw * 0.28, py - 0.22, cw * 0.56, 0.24);
+        else g.fillRect(px - 0.22, py - cw * 0.28, 0.24, cw * 0.56);
       }
     }
     g.globalAlpha = 1;
+    // ظل عند حافة الملعب
+    var sh = axis === 'h'
+      ? g.createLinearGradient(0, y, 0, y + h)
+      : g.createLinearGradient(x, 0, x + w, 0);
+    sh.addColorStop(0, 'rgba(0,0,0,0)');
+    sh.addColorStop(1, 'rgba(0,0,0,0.45)');
+    g.fillStyle = sh;
+    g.fillRect(x, y, w, h);
   }
 
   function drawStadium(g) {
