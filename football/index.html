@@ -151,6 +151,7 @@
   var tackle = { t: 0, x: 0, y: 0 };
   var lastTouchTeam = -1;
   var controlLock = 0;
+  var frameAcc = 0, frameCnt = 0;
 
   function makeTeam(team) {
     var out = [];
@@ -575,6 +576,14 @@
     lastT = t;
     if (dt > 0.05) dt = 0.05;
     if (dt <= 0) dt = 0.001;
+
+    // لو الجهاز بطيء، نقلل دقة الرسم تلقائيًا
+    frameAcc += dt; frameCnt++;
+    if (frameCnt >= 90) {
+      var avg = frameAcc / frameCnt;
+      frameAcc = 0; frameCnt = 0;
+      if (avg > 0.030 && DPR > 1) { DPR = 1; resize(); }
+    }
 
     if (phase === 'play') {
       timeLeft -= dt;
