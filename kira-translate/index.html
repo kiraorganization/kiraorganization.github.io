@@ -238,15 +238,20 @@
     if(r.width<2) return;
     var scale=r.width/st.w;
     st.lines.forEach(function(ln){
-      if(!ln.tr) return;
+      if(!ln.tr || (ln.tr.match(/[\p{L}]/gu)||[]).length<2) return;
       var lh=Math.max(ln.h*scale,10);
       var pad=Math.max(3,lh*0.28);
       var fs=Math.max(11,Math.min(34,lh*1.18));
       var pillH=Math.max(lh*1.22,fs*1.32);
       var inkPadY=Math.max(2,lh*0.18);
       var ownW=ln.w*scale, ownH=ln.h*scale;
-      var allowW=Math.max(ownW+lh*0.9,lh*2.2);
-      if(ln.bl!=null&&ln.br!=null&&(ln.br-ln.bl)*scale>40) allowW=Math.max(Math.min(allowW,(ln.br-ln.bl)*scale),Math.min((ln.br-ln.bl)*scale,r.width));
+      // The plate hugs its own line: a hair wider than the English box, never
+      // the whole bubble, so a stray mark cannot turn into a big blob.
+      var allowW=Math.max(ownW+lh*0.6,lh*1.8);
+      if(ln.bl!=null&&ln.br!=null&&(ln.br-ln.bl)*scale>40){
+        allowW=Math.min(allowW,(ln.br-ln.bl)*scale);
+      }
+      allowW=Math.min(allowW,r.width);
       var guard=0;
       while(measure(ln.tr,fs)+pad*2>allowW+1 && fs>11 && guard++<18) fs-=0.7;
       var w=Math.min(Math.max(measure(ln.tr,fs)+pad*2,ownW+pillH*0.35),allowW);
@@ -302,7 +307,10 @@
     if(!best || !best.lines.length) return;
     // latin ratio guard: if we picked CJK model but text is mostly latin, that's fine (tesseract returns letters anyway)
     var S=sampler(ctx,w,h);
-    var lines=best.lines.slice(0,40);
+    var lines=best.lines.filter(function(l){
+      var letters=(l.t.match(/[\p{L}]/gu)||[]).length;
+      return letters>=2 && l.t.length>=2;
+    }).slice(0,40);
     var trs=[];
     try{ trs=await translateLines(lines.map(function(l){ return l.t; })); }catch(e){ trs=[]; }
     st.w=w; st.h=h; st.lines=[];
