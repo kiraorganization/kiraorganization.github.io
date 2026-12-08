@@ -7,7 +7,7 @@ const APPS=[
  {t:'استوديو الصوت',d:'تحويل النص إلى كلام بأصوات عربية وإنجليزية، مع تفريغ الصوت إلى نص.',links:[['افتح','/voice-studio/',1]]},
  {t:'محرر الفيديو',d:'مونتاج أونلاين: قص ودمج المقاطع، وحركة على الصور الثابتة.',links:[['افتح','/montaj/',1]]},
  {t:'الشطرنج',d:'شطرنج ثلاثي الأبعاد تلعبه في المتصفح.',links:[['افتح','/chess/',1]]},
- {t:'متصفح كيرا',d:'متصفح أندرويد عربي بيحجب الإعلانات.',links:[['نزّل APK','https://github.com/kiraorganization/kira-browser/releases/download/v3.1/KiraBrowser-3.1.apk',1]]}
+ {t:'متصفح كيرا',d:'متصفح أندرويد عربي بيحجب الإعلانات.',links:[['نزّل APK','https://github.com/kiraorganization/kira-browser/releases/download/v3.2/KiraBrowser-3.2.apk',1]]}
 ];
 const appsGrid=()=>`<div class="apps">`+APPS.map(a=>`<div class="appcard"><p class="t">${esc(a.t)}</p><p class="muted">${esc(a.d)}</p><div class="btns">${a.links.map(l=>`<a class="btn${l[2]?' p':''}" href="${l[1]}">${esc(l[0])}</a>`).join('')}</div></div>`).join('')+`</div>`;
 let cur={id:null,n:1};
