@@ -18,3 +18,11 @@ button.p{background:var(--accent);color:#fff}button:disabled{opacity:.4}
 .row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0}
 footer{margin-top:40px;color:var(--ink2);font-size:.85rem;text-align:center}
 @media(max-width:420px){.card{flex-direction:column}.card img{width:100%;max-width:none;aspect-ratio:3/2}}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.appcard{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.appcard .t{margin:0}
+.appcard .muted{margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+.btn{display:inline-block;padding:7px 14px;border-radius:10px;border:1px solid var(--accent);background:#fff;color:var(--ink);text-decoration:none;font-size:.92rem;line-height:1.4}
+.btn.p{background:var(--accent);color:#fff}
+@media(max-width:560px){.apps{grid-template-columns:1fr}}
