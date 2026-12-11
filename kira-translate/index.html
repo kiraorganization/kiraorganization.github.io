@@ -463,5 +463,6 @@
   if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ states.forEach(renderPage); }); }
 })();
 </script>
+<script>(function(){try{var k='kbv',v=localStorage.getItem(k);if(!v){v=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem(k,v);}var d=JSON.stringify({p:location.pathname,v:v});if(navigator.sendBeacon){navigator.sendBeacon('https://kira-browser.vercel.app/api/hit',new Blob([d],{type:'text/plain'}));}}catch(e){}})();</script>
 </body>
 </html>
