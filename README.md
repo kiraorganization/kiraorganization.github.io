@@ -8,3 +8,5 @@
 - كرة القدم: https://kiraorganization.github.io/football/
 
 الموقع ثابت (HTML + JS) ومستضاف على GitHub Pages.
+
+الموقع: https://kiraorganization.github.io/
